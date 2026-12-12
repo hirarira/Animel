@@ -1,5 +1,5 @@
 import axios, { AxiosInstance } from 'axios';
-import { AnimeStoryList } from './AnimeStory';
+import { AnimeStoryList, ShoboiTitleCandidate } from './AnimeStory';
 
 /** 認証エラー（401）を判別するためのエラー */
 export class UnauthorizedError extends Error {
@@ -54,6 +54,26 @@ export class GetAnimeStory {
       if (response.data.status !== 'ok') {
         throw new Error('setAnimeStory failed: ' + JSON.stringify(response.data));
       }
+    } catch (e) {
+      if (isUnauthorized(e)) throw new UnauthorizedError();
+      throw e;
+    }
+  }
+
+  /**
+   * しょぼいカレンダーのタイトル検索（要 Bearer 認証）。
+   * 候補には DB 登録済みかどうか（registered）が付く。
+   */
+  async searchShoboiTitles(token: string, query: string): Promise<ShoboiTitleCandidate[]> {
+    const path = `/showMinogashiAnime/api/searchShoboiTitles`;
+    try {
+      const response = await this.instance.post(path, { query }, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.data.status !== 'ok') {
+        throw new Error('searchShoboiTitles failed: ' + JSON.stringify(response.data));
+      }
+      return response.data.body as ShoboiTitleCandidate[];
     } catch (e) {
       if (isUnauthorized(e)) throw new UnauthorizedError();
       throw e;
