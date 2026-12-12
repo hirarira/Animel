@@ -1,3 +1,24 @@
+/** searchShoboiTitles の候補（しょぼいカレンダーのタイトル検索結果） */
+export interface ShoboiTitleCandidate {
+  tid: number;
+  title: string;
+  titleYomi: string;
+  /** 放送開始年（文字列。例 "2026"） */
+  firstYear: string;
+  /** 放送開始月（文字列。例 "10"） */
+  firstMonth: string;
+  /** 放送終了年（未定なら空文字） */
+  firstEndYear: string;
+  /** 放送終了月（未定なら空文字） */
+  firstEndMonth: string;
+  /** 開始チャンネル */
+  firstCh: string;
+  /** 公式サイトURL（無ければ空文字） */
+  url: string;
+  /** DB に概要が登録済みかどうか */
+  registered: boolean;
+}
+
 /** getAnimeStoryList の about（アニメ概要） */
 export interface AnimeAbout {
   tid: number;

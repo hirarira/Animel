@@ -501,6 +501,8 @@ const StoryList: React.FC = () => {
   const [review, setReview] = useState<AnimeReviewDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // 概要が未登録（= しょぼいから取得して登録できる状態）かどうか
+  const [notFound, setNotFound] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [fetching, setFetching] = useState(false);
   // 再読み込み時に EpisodeRow のローカル状態を最新化するための世代番号
@@ -519,14 +521,17 @@ const StoryList: React.FC = () => {
       ]);
       if (!storyResult || !storyResult.about) {
         setData(null);
+        setNotFound(true);
         setLoadError('該当するアニメがありません。');
       } else {
         setData(storyResult);
         setReview(reviewResult);
+        setNotFound(false);
         setLoadError(null);
         setListVersion((v) => v + 1);
       }
     } catch {
+      setNotFound(false);
       setLoadError('アニメ情報の取得に失敗しました。時間をおいて再試行してください。');
     } finally {
       setLoading(false);
@@ -705,7 +710,7 @@ const StoryList: React.FC = () => {
           </Stack>
         )}
 
-        {loadError && (
+        {loadError && !notFound && (
           <Alert
             severity="error"
             sx={{ margin: '10px 0' }}
@@ -716,6 +721,31 @@ const StoryList: React.FC = () => {
             }
           >
             {loadError}
+          </Alert>
+        )}
+
+        {notFound && !loading && (
+          <Alert severity="warning" sx={{ margin: '10px 0' }}>
+            <Typography variant="body2" sx={{ marginBottom: 1 }}>
+              該当するアニメがありません。
+            </Typography>
+            {isSignedIn ? (
+              <Button
+                variant="contained"
+                size="small"
+                onClick={handleFetchNoRegist}
+                disabled={fetching}
+                startIcon={
+                  fetching ? <CircularProgress size={14} color="inherit" /> : <CloudDownloadIcon />
+                }
+              >
+                しょぼいカレンダーから取得して登録
+              </Button>
+            ) : (
+              <Typography variant="body2" color="text.secondary">
+                サインインすると、しょぼいカレンダーから取得して登録できます。
+              </Typography>
+            )}
           </Alert>
         )}
 

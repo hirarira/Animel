@@ -5,6 +5,7 @@ import LockIcon from '@mui/icons-material/Lock';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import HistoryIcon from '@mui/icons-material/History';
 import ChecklistIcon from '@mui/icons-material/Checklist';
+import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd';
 import ListIcon from '@mui/icons-material/List';
 import ApiIcon from '@mui/icons-material/Api';
 
@@ -18,6 +19,7 @@ const ManageNav: React.FC = () => {
   const isToday = location.pathname.startsWith('/manage/today');
   const isWeek = location.pathname.startsWith('/manage/week');
   const isStatus = location.pathname.startsWith('/manage/status');
+  const isRegister = location.pathname.startsWith('/manage/register');
 
   return (
     <Box
@@ -62,6 +64,15 @@ const ManageNav: React.FC = () => {
           sx={{ borderRadius: 999 }}
         >
           ステータス別一覧
+        </Button>
+        <Button
+          variant={isRegister ? 'contained' : 'outlined'}
+          size="small"
+          startIcon={<PlaylistAddIcon />}
+          onClick={() => navigate('/manage/register')}
+          sx={{ borderRadius: 999 }}
+        >
+          アニメ登録
         </Button>
         <Button
           variant="outlined"
