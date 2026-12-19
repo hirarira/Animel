@@ -182,16 +182,20 @@ const ReviewForm: React.FC<ReviewFormProps> = ({ tid, review, canEdit, onSave })
         </Typography>
       </Box>
 
-      <TextField
-        label="コメント"
-        value={comment}
-        onChange={(e) => setComment(e.target.value)}
-        multiline
-        minRows={3}
-        fullWidth
-        disabled={!canEdit || saving}
-        sx={{ marginBottom: 2 }}
-      />
+      <Box sx={{ marginBottom: 2 }}>
+        <TextField
+          label="コメント"
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          multiline
+          minRows={3}
+          fullWidth
+          disabled={!canEdit || saving}
+        />
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'right', marginTop: 0.5 }}>
+          {comment.length} 文字
+        </Typography>
+      </Box>
 
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <Button
