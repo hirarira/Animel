@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Grid, Skeleton, Stack, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import ViewListIcon from '@mui/icons-material/ViewList';
 import ViewModuleIcon from '@mui/icons-material/ViewModule';
@@ -43,24 +43,50 @@ export const rankList: Rank[] = [
   {id: 14, rank: -4, name:"未評価",   color: '#ffffff'},
 ];
 
+/** URLパラメータの季節表記（英語・日本語）→ 内部の季節表記 */
+const SEASON_PARAM_TO_VALUE: Record<string, string> = {
+  winter: '冬', spring: '春', summer: '夏', autumn: '秋', fall: '秋',
+  '冬': '冬', '春': '春', '夏': '夏', '秋': '秋',
+};
+/** 内部の季節表記 → URLパラメータ表記（cool=autumn など） */
+const SEASON_VALUE_TO_PARAM: Record<string, string> = {
+  '冬': 'winter', '春': 'spring', '夏': 'summer', '秋': 'autumn',
+};
+
+/** 季節パラメータを解釈する。未指定なら null、通年なら ''、解釈できない値も null */
+function seasonFromParam(raw: string | null): string | null {
+  if (raw === null) return null;
+  const key = raw.trim().toLowerCase();
+  if (key === '' || key === 'all') return '';
+  return SEASON_PARAM_TO_VALUE[key] ?? null;
+}
+
 const WatchAnimeList: React.FC = (()=>{
   const location = useLocation();
   // デフォルト表示年は現在の年（旧: '2024' 固定）
   const defaultYear = String(new Date().getFullYear());
-  const [watchYear, setWatchYear] = useState<string>(defaultYear);
-  const [watchSeason, setWatchSeason] = useState<string>('');
+  // 共有用URLパラメータ（例: ?year=2026&cool=autumn&type=card）
+  // cool が本命で、month / season も別名として受け付ける
+  const urlParams = new URLSearchParams(location.search);
+  const paramYearRaw = urlParams.get('year');
+  const paramYear = paramYearRaw && /^\d{4}$/.test(paramYearRaw) ? paramYearRaw : null;
+  const paramSeason = seasonFromParam(urlParams.get('cool') ?? urlParams.get('month') ?? urlParams.get('season'));
+  const paramType = (urlParams.get('type') ?? urlParams.get('view') ?? '').toLowerCase();
+  const hasPeriodParam = paramYear !== null || paramSeason !== null;
+  const [watchYear, setWatchYear] = useState<string>(paramYear ?? defaultYear);
+  const [watchSeason, setWatchSeason] = useState<string>(paramSeason ?? '');
   const [highRate, setHighRate] = useState<number>(100);
   const [lowRate, setLowRate] = useState<number>(75);
   const [animeReviewList, setAnimeReviewList] = useState<AnimeReview[]>([]);
   const [loading, switchLoading] = useState(false);
   // 全件取得中か
   const [getAllFlag, setGetAllFlag] = useState<boolean>(false);
-  // 絞り込みモード（期間 / 評価 / 全件）
-  const [mode, setMode] = useState<FilterMode>('rate');
+  // 絞り込みモード（期間 / 評価 / 全件）。URLに年・季節があれば期間モードで開く
+  const [mode, setMode] = useState<FilterMode>(hasPeriodParam ? 'period' : 'rate');
   // タイトル検索（取得済みデータへの絞り込み）
   const [searchText, setSearchText] = useState<string>('');
-  // 一覧の表示形式（グリッド / カード）
-  const [view, setView] = useState<'grid' | 'cards'>('grid');
+  // 一覧の表示形式（グリッド / カード）。URLの type=card / type=list で初期値を指定できる
+  const [view, setView] = useState<'grid' | 'cards'>(paramType === 'card' || paramType === 'cards' ? 'cards' : 'grid');
   // 詳細ドロワーで表示中のアニメ
   const [selected, setSelected] = useState<AnimeReview | null>(null);
   // 取得エラー
@@ -245,14 +271,9 @@ const WatchAnimeList: React.FC = (()=>{
   }, []);
 
   useEffect(() => {
-    const tmpParams = new URLSearchParams(location.search);
-    const year = tmpParams.get('year');
-    const season = tmpParams.get('season');
-    if(year !== null && season !== null) {
-      setWatchYear(year);
-      setWatchSeason(season);
-      setMode('period');
-      getWatchDate(year, season);
+    if (hasPeriodParam) {
+      // URLで年・季節が指定されていたら、その期間で開く
+      getWatchDate(paramYear ?? defaultYear, paramSeason ?? '');
     }
     else {
       /** 初回アクセス時に名作だけ読み込む */
@@ -260,6 +281,24 @@ const WatchAnimeList: React.FC = (()=>{
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // 現在の表示状態をURLに反映する（共有用にアドレスバーのURLをコピーできるように）
+  const urlSyncReady = useRef(false);
+  useEffect(() => {
+    if (!urlSyncReady.current) {
+      urlSyncReady.current = true;
+      return;
+    }
+    const p = new URLSearchParams();
+    if (mode === 'period') {
+      p.set('year', watchYear);
+      const cool = SEASON_VALUE_TO_PARAM[watchSeason];
+      if (cool) p.set('cool', cool);
+    }
+    p.set('type', view === 'cards' ? 'card' : 'list');
+    const qs = p.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`);
+  }, [mode, watchYear, watchSeason, view])
 
   return (
     <>
