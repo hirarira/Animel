@@ -28,6 +28,10 @@ export interface AnimeAbout {
   hashTag: string;
   characterURL: string;
   publicURL: string;
+  /** Muse 要約ページの URL（未登録なら null） */
+  summaryUrl?: string | null;
+  /** 原リストページの URL（未登録なら null） */
+  sourceUrl?: string | null;
   /** サムネイルのファイル名（未登録なら null。配信URLはレビュー結合形の thumbnail を使う） */
   thumbnail?: string | null;
 }

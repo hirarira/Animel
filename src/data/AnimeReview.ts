@@ -14,6 +14,10 @@ export interface AnimeReview {
   deviation: number;
   // サムネイル画像のURL（未設定のアニメでは存在しない）
   thumbnail?: string;
+  // Muse 要約ページの URL（未登録なら null）
+  summaryUrl?: string | null;
+  // 原リストページの URL（未登録なら null）
+  sourceUrl?: string | null;
 }
 
 export interface Rank {

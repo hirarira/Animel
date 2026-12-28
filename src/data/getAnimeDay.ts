@@ -179,7 +179,7 @@ export class GetAnimeDay {
   /** 概要（ハッシュタグ・公式サイト・キャラクターページ）を保存する（要 Bearer 認証） */
   async setAnimeAbout(
     token: string,
-    options: { tid: number; hashTag: string; characterURL: string; publicURL: string }
+    options: { tid: number; hashTag: string; characterURL: string; publicURL: string; summaryUrl: string; sourceUrl: string }
   ): Promise<void> {
     const path = `/showMinogashiAnime/api/setAnimeAbout`;
     try {
