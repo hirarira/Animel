@@ -27,6 +27,8 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import PeopleIcon from '@mui/icons-material/People';
 import LanguageIcon from '@mui/icons-material/Language';
+import ArticleIcon from '@mui/icons-material/Article';
+import ListAltIcon from '@mui/icons-material/ListAlt';
 import Header from '../../common/Header';
 import { useAuth } from '../../auth/AuthContext';
 import { AnimeAbout, AnimeStoryList } from '../../data/AnimeStory';
@@ -272,7 +274,7 @@ const StatusForm: React.FC<StatusFormProps> = ({ status, canEdit, onSave }) => {
 interface AboutFormProps {
   about: AnimeAbout;
   canEdit: boolean;
-  onSave: (options: { hashTag: string; characterURL: string; publicURL: string }) => Promise<void>;
+  onSave: (options: { hashTag: string; characterURL: string; publicURL: string; summaryUrl: string; sourceUrl: string }) => Promise<void>;
 }
 
 /** ハッシュタグ・リンクの編集フォーム（setAnimeAbout） */
@@ -280,15 +282,21 @@ const AboutForm: React.FC<AboutFormProps> = ({ about, canEdit, onSave }) => {
   const [hashTag, setHashTag] = useState(about.hashTag ?? '');
   const [publicURL, setPublicURL] = useState(about.publicURL ?? '');
   const [characterURL, setCharacterURL] = useState(about.characterURL ?? '');
+  const [summaryUrl, setSummaryUrl] = useState(about.summaryUrl ?? '');
+  const [sourceUrl, setSourceUrl] = useState(about.sourceUrl ?? '');
   const [saving, setSaving] = useState(false);
 
   const dirty =
-    hashTag !== (about.hashTag ?? '') || publicURL !== (about.publicURL ?? '') || characterURL !== (about.characterURL ?? '');
+    hashTag !== (about.hashTag ?? '') ||
+    publicURL !== (about.publicURL ?? '') ||
+    characterURL !== (about.characterURL ?? '') ||
+    summaryUrl !== (about.summaryUrl ?? '') ||
+    sourceUrl !== (about.sourceUrl ?? '');
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      await onSave({ hashTag, characterURL, publicURL });
+      await onSave({ hashTag, characterURL, publicURL, summaryUrl, sourceUrl });
     } catch {
       // エラーメッセージは親側で表示する
     } finally {
@@ -311,6 +319,20 @@ const AboutForm: React.FC<AboutFormProps> = ({ about, canEdit, onSave }) => {
           label="キャラクターページ URL"
           value={characterURL}
           onChange={(e) => setCharacterURL(e.target.value)}
+          fullWidth
+          disabled={!canEdit || saving}
+        />
+        <TextField
+          label="要約 URL（Muse）"
+          value={summaryUrl}
+          onChange={(e) => setSummaryUrl(e.target.value)}
+          fullWidth
+          disabled={!canEdit || saving}
+        />
+        <TextField
+          label="感想一覧 URL"
+          value={sourceUrl}
+          onChange={(e) => setSourceUrl(e.target.value)}
           fullWidth
           disabled={!canEdit || saving}
         />
@@ -623,7 +645,7 @@ const StoryList: React.FC = () => {
   );
 
   const handleSaveAbout = useCallback(
-    async (options: { hashTag: string; characterURL: string; publicURL: string }) => {
+    async (options: { hashTag: string; characterURL: string; publicURL: string; summaryUrl: string; sourceUrl: string }) => {
       if (!auth || !tid) return;
       try {
         await dayApi.setAnimeAbout(auth.token, { tid: Number(tid), ...options });
@@ -776,6 +798,16 @@ const StoryList: React.FC = () => {
                 {about.publicURL && (
                   <Button variant="outlined" size="small" startIcon={<LanguageIcon />} component="a" href={about.publicURL} target="_blank" rel="noreferrer" sx={{ borderRadius: 999 }}>
                     公式サイト
+                  </Button>
+                )}
+                {about.summaryUrl && (
+                  <Button variant="outlined" size="small" startIcon={<ArticleIcon />} component="a" href={about.summaryUrl} target="_blank" rel="noreferrer" sx={{ borderRadius: 999 }}>
+                    要約
+                  </Button>
+                )}
+                {about.sourceUrl && (
+                  <Button variant="outlined" size="small" startIcon={<ListAltIcon />} component="a" href={about.sourceUrl} target="_blank" rel="noreferrer" sx={{ borderRadius: 999 }}>
+                    感想一覧
                   </Button>
                 )}
                 <Button variant="outlined" size="small" startIcon={<OpenInNewIcon />} component="a" href={shoboiURL} target="_blank" rel="noreferrer" sx={{ borderRadius: 999 }}>
