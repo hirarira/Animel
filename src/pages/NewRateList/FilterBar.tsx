@@ -16,7 +16,8 @@ interface Props {
   watchSeason: string;
   onYearChange: (year: string) => void;
   onSeasonChange: (season: string) => void;
-  // 評価モード（[low, high]）
+  // 評価フィルター（[low, high]）。評価モードと期間モードで共用し、
+  // 渡す範囲とハンドラは Index 側がモードごとに切り替える
   rateRange: [number, number];
   onRateRangeChange: (range: [number, number]) => void;
   onRateRangeCommit: (range: [number, number]) => void;
@@ -138,7 +139,7 @@ const FilterBar: React.FC<Props> = ((props: Props) => {
           </Stack>
         )}
 
-        {props.mode === 'rate' && (
+        {(props.mode === 'rate' || props.mode === 'period') && (
           <Stack spacing={1}>
             <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
               <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>
