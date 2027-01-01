@@ -237,6 +237,14 @@ const NewRateList: React.FC = (()=>{
 
   const handleRankSelect = (range: [number, number]) => {
     setMode('rate');
+    // 選択中のランク帯（現在の範囲と一致するチップ）を再クリックしたら
+    // 解除して全範囲に戻す（トグル）。範囲リセットに連動してチップの
+    // 選択表示（FilterBar 側で範囲一致により判定）も消える
+    if (lowRate === range[0] && highRate === range[1]) {
+      handleRateRangeChange([0, 100]);
+      getRate(100, 0);
+      return;
+    }
     handleRateRangeChange(range);
     getRate(range[1], range[0]);
   };
@@ -253,6 +261,12 @@ const NewRateList: React.FC = (()=>{
 
   const handlePeriodRankSelect = (range: [number, number]) => {
     // 期間モードのまま、その期間内でランク帯に絞る（評価モードへは移らない）
+    // 選択中のランク帯を再クリックしたら解除して初期状態（全範囲）に戻し、
+    // 期間内の全件を表示する（トグル）
+    if (periodRateRange[0] === range[0] && periodRateRange[1] === range[1]) {
+      setPeriodRateRange([0, 100]);
+      return;
+    }
     setPeriodRateRange(range);
   };
 
