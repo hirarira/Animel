@@ -66,8 +66,44 @@ export function getNewRank(newRate: number | null | undefined): NewRank {
   return unratedRank;
 }
 
-/** アルファベットランクの選択肢（フィルタ用、出現順） */
-export const alphabetFilters: string[] = ['SS', 'S', 'A+', 'A', 'A-', 'B+', 'B', 'B-', 'C', 'D', 'E'];
+/**
+ * フィルタ用の帯定義（アルファベットと漢字評価は1対1対応なので、フィルタはこの1系統に統合する）。
+ * SS帯は90〜100点で、100点の「神作」も SS：秀作 として扱う
+ * （神作は隠しパラメータ扱いで、単独のフィルタチップは作らない。一覧の行表示では従来通り「神作」と表示する）。
+ */
+export interface NewRankBand {
+  alphabet: string;
+  kanji: string;
+  /** 帯の下限（この値以上が対象） */
+  min: number;
+}
 
-/** 漢字評価の選択肢（フィルタ用、出現順） */
-export const kanjiFilters: string[] = ['神作', '秀作', '名作', '佳作', '快作', '良作', '健闘作', '準良作', '凡作', '微妙作', '駄作', '問題作'];
+export const bandFilters: NewRankBand[] = [
+  { alphabet: 'SS', kanji: '秀作', min: 90 },
+  { alphabet: 'S', kanji: '名作', min: 80 },
+  { alphabet: 'A+', kanji: '佳作', min: 70 },
+  { alphabet: 'A', kanji: '快作', min: 65 },
+  { alphabet: 'A-', kanji: '良作', min: 60 },
+  { alphabet: 'B+', kanji: '健闘作', min: 55 },
+  { alphabet: 'B', kanji: '準良作', min: 50 },
+  { alphabet: 'B-', kanji: '凡作', min: 45 },
+  { alphabet: 'C', kanji: '微妙作', min: 30 },
+  { alphabet: 'D', kanji: '駄作', min: 20 },
+  { alphabet: 'E', kanji: '問題作', min: 1 },
+];
+
+/**
+ * 新評価が属する帯のアルファベットを返す（フィルタ照合用）。
+ * 100点（神作）も 'SS' を返す。未評価・評価不能は null。
+ */
+export function getBandAlphabet(newRate: number | null | undefined): string | null {
+  if (newRate == null || newRate < 1) {
+    return null;
+  }
+  for (const band of bandFilters) {
+    if (newRate >= band.min) {
+      return band.alphabet;
+    }
+  }
+  return null;
+}

@@ -11,7 +11,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import Header from "../../common/Header";
 import { useAuth } from "../../auth/AuthContext";
 import { GetNewRateList, UnauthorizedError } from "../../data/getNewRateList";
-import { NewRateItem, getNewRank, isCannotRate, alphabetFilters, kanjiFilters } from "../../data/NewRate";
+import { NewRateItem, getNewRank, getBandAlphabet, isCannotRate, bandFilters } from "../../data/NewRate";
 
 const styles = {
   main: {
@@ -43,8 +43,7 @@ const NewRateList: React.FC = () => {
   const [showUnrated, setShowUnrated] = useState(false);
   const [showCannotRate, setShowCannotRate] = useState(false);
   const [cannotRateOnly, setCannotRateOnly] = useState(false);
-  const [alphabetFilter, setAlphabetFilter] = useState<string | null>(null);
-  const [kanjiFilter, setKanjiFilter] = useState<string | null>(null);
+  const [bandFilter, setBandFilter] = useState<string | null>(null);
   const [displayLimit, setDisplayLimit] = useState(PAGE_SIZE);
   const { auth, isSignedIn, expireSession } = useAuth();
   const [editingTid, setEditingTid] = useState<number | null>(null);
@@ -72,25 +71,24 @@ const NewRateList: React.FC = () => {
 
   useEffect(() => {
     setDisplayLimit(PAGE_SIZE);
-  }, [searchText, sortMode, showUnrated, showCannotRate, cannotRateOnly, alphabetFilter, kanjiFilter]);
+  }, [searchText, sortMode, showUnrated, showCannotRate, cannotRateOnly, bandFilter]);
 
   const counts = useMemo(() => {
-    const alphabet = new Map<string, number>();
-    const kanji = new Map<string, number>();
+    const band = new Map<string, number>();
     let cannotRate = 0;
     for (const item of items) {
       if (isCannotRate(item.newRate)) {
         cannotRate += 1;
         continue;
       }
-      const rank = getNewRank(item.newRate);
-      if (rank.alphabet === '未評価') {
+      // 帯ごとの件数（100点の神作も SS 帯に含める）
+      const bandAlphabet = getBandAlphabet(item.newRate);
+      if (bandAlphabet == null) {
         continue;
       }
-      alphabet.set(rank.alphabet, (alphabet.get(rank.alphabet) ?? 0) + 1);
-      kanji.set(rank.kanji, (kanji.get(rank.kanji) ?? 0) + 1);
+      band.set(bandAlphabet, (band.get(bandAlphabet) ?? 0) + 1);
     }
-    return { alphabet, kanji, cannotRate };
+    return { band, cannotRate };
   }, [items]);
 
   const filtered = useMemo(() => {
@@ -110,10 +108,7 @@ const NewRateList: React.FC = () => {
       } else if (!rated && !showUnrated) {
         return false;
       }
-      if (alphabetFilter && rank.alphabet !== alphabetFilter) {
-        return false;
-      }
-      if (kanjiFilter && rank.kanji !== kanjiFilter) {
+      if (bandFilter && getBandAlphabet(item.newRate) !== bandFilter) {
         return false;
       }
       if (keyword && !item.title.includes(keyword)) {
@@ -148,7 +143,7 @@ const NewRateList: React.FC = () => {
       return a.tid - b.tid;
     });
     return result;
-  }, [items, searchText, sortMode, showUnrated, showCannotRate, cannotRateOnly, alphabetFilter, kanjiFilter]);
+  }, [items, searchText, sortMode, showUnrated, showCannotRate, cannotRateOnly, bandFilter]);
 
   const visible = filtered.slice(0, displayLimit);
 
@@ -262,27 +257,14 @@ const NewRateList: React.FC = () => {
             </Stack>
             <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
               <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, marginRight: 0.5 }}>ランク</Typography>
-              {alphabetFilters.map((name) => (
+              {bandFilters.map((band) => (
                 <Chip
-                  key={name}
-                  label={`${name} (${counts.alphabet.get(name) ?? 0})`}
+                  key={band.alphabet}
+                  label={`${band.alphabet}：${band.kanji} (${counts.band.get(band.alphabet) ?? 0})`}
                   size="small"
-                  color={alphabetFilter === name ? 'primary' : 'default'}
-                  variant={alphabetFilter === name ? 'filled' : 'outlined'}
-                  onClick={() => setAlphabetFilter(alphabetFilter === name ? null : name)}
-                />
-              ))}
-            </Stack>
-            <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, marginRight: 0.5 }}>漢字評価</Typography>
-              {kanjiFilters.map((name) => (
-                <Chip
-                  key={name}
-                  label={`${name} (${counts.kanji.get(name) ?? 0})`}
-                  size="small"
-                  color={kanjiFilter === name ? 'primary' : 'default'}
-                  variant={kanjiFilter === name ? 'filled' : 'outlined'}
-                  onClick={() => setKanjiFilter(kanjiFilter === name ? null : name)}
+                  color={bandFilter === band.alphabet ? 'primary' : 'default'}
+                  variant={bandFilter === band.alphabet ? 'filled' : 'outlined'}
+                  onClick={() => setBandFilter(bandFilter === band.alphabet ? null : band.alphabet)}
                 />
               ))}
             </Stack>
@@ -314,7 +296,6 @@ const NewRateList: React.FC = () => {
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>旧評価</TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>新評価</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>ランク</TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>漢字評価</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -388,18 +369,17 @@ const NewRateList: React.FC = () => {
                         </TableCell>
                         <TableCell>
                           {rated
-                            ? <Chip label={rank.alphabet} size="small" sx={{ backgroundColor: rank.color }} />
+                            ? <Chip label={`${rank.alphabet}：${rank.kanji}`} size="small" sx={{ backgroundColor: rank.color }} />
                             : (cannotRate
                               ? <Chip label="評価不能" size="small" sx={{ backgroundColor: rank.color }} />
                               : <Chip label="未評価" size="small" variant="outlined" />)}
                         </TableCell>
-                        <TableCell>{rated ? rank.kanji : (cannotRate ? '評価不能' : '未評価')}</TableCell>
                       </TableRow>
                     );
                   })}
                   {visible.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={6} align="center">該当するアニメがありません</TableCell>
+                      <TableCell colSpan={5} align="center">該当するアニメがありません</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
