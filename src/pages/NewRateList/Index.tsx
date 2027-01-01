@@ -218,9 +218,12 @@ const NewRateList: React.FC = () => {
         <Typography style={styles.title} sx={{ marginBottom: 1 }}>
           新評価リスト
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ marginBottom: 2 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ marginBottom: 1 }}>
           新評価（newRate）と新ランクでの一覧です。従来評価も併記しています。このページは新評価専用で、従来の一覧表示には影響しません。
           {isSignedIn && ' サインイン中は、新評価のセルをクリックすると画面遷移せずにその場で変更できます。'}
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ marginBottom: 2 }}>
+          ランク対応表（新基準）：SS：秀作 90-100（100点は神作）／S：名作 80-89／A+：佳作 70-79／A：快作 65-69／A-：良作 60-64／B+：健闘作 55-59／B：準良作 50-54／B-：凡作 45-49／C：微妙作 30-44／D：駄作 20-29／E：問題作 0-19（このほかステータスとして評価不能・未評価があります）
         </Typography>
 
         <Paper elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 4, padding: 2, marginBottom: 2 }}>
