@@ -6,7 +6,7 @@ import {
 } from '@mui/material';
 import Header from "../../common/Header";
 import { GetNewRateList } from "../../data/getNewRateList";
-import { NewRateItem, getNewRank, alphabetFilters, kanjiFilters } from "../../data/NewRate";
+import { NewRateItem, getNewRank, isCannotRate, alphabetFilters, kanjiFilters } from "../../data/NewRate";
 
 const styles = {
   main: {
@@ -33,6 +33,8 @@ const NewRateList: React.FC = () => {
   const [searchText, setSearchText] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('new');
   const [showUnrated, setShowUnrated] = useState(false);
+  const [showCannotRate, setShowCannotRate] = useState(false);
+  const [cannotRateOnly, setCannotRateOnly] = useState(false);
   const [alphabetFilter, setAlphabetFilter] = useState<string | null>(null);
   const [kanjiFilter, setKanjiFilter] = useState<string | null>(null);
   const [displayLimit, setDisplayLimit] = useState(PAGE_SIZE);
@@ -55,12 +57,17 @@ const NewRateList: React.FC = () => {
 
   useEffect(() => {
     setDisplayLimit(PAGE_SIZE);
-  }, [searchText, sortMode, showUnrated, alphabetFilter, kanjiFilter]);
+  }, [searchText, sortMode, showUnrated, showCannotRate, cannotRateOnly, alphabetFilter, kanjiFilter]);
 
   const counts = useMemo(() => {
     const alphabet = new Map<string, number>();
     const kanji = new Map<string, number>();
+    let cannotRate = 0;
     for (const item of items) {
+      if (isCannotRate(item.newRate)) {
+        cannotRate += 1;
+        continue;
+      }
       const rank = getNewRank(item.newRate);
       if (rank.alphabet === '未評価') {
         continue;
@@ -68,15 +75,24 @@ const NewRateList: React.FC = () => {
       alphabet.set(rank.alphabet, (alphabet.get(rank.alphabet) ?? 0) + 1);
       kanji.set(rank.kanji, (kanji.get(rank.kanji) ?? 0) + 1);
     }
-    return { alphabet, kanji };
+    return { alphabet, kanji, cannotRate };
   }, [items]);
 
   const filtered = useMemo(() => {
     const keyword = searchText.trim();
     const result = items.filter((item) => {
       const rank = getNewRank(item.newRate);
-      const rated = rank.alphabet !== '未評価';
-      if (!rated && !showUnrated) {
+      const cannotRate = isCannotRate(item.newRate);
+      const rated = !cannotRate && rank.alphabet !== '未評価';
+      if (cannotRateOnly) {
+        if (!cannotRate) {
+          return false;
+        }
+      } else if (cannotRate) {
+        if (!showCannotRate) {
+          return false;
+        }
+      } else if (!rated && !showUnrated) {
         return false;
       }
       if (alphabetFilter && rank.alphabet !== alphabetFilter) {
@@ -91,11 +107,17 @@ const NewRateList: React.FC = () => {
       return true;
     });
     result.sort((a, b) => {
-      // 未評価は常に対象の中で末尾に置く
-      const aRated = (a.newRate ?? 0) >= 1;
-      const bRated = (b.newRate ?? 0) >= 1;
-      if (aRated !== bRated) {
-        return aRated ? -1 : 1;
+      // 評価済み → 評価不能 → 未評価の順に並べ、評価不能と未評価は末尾側に置く
+      const groupOf = (item: NewRateItem) => {
+        if (isCannotRate(item.newRate)) {
+          return 1;
+        }
+        return (item.newRate ?? 0) >= 1 ? 0 : 2;
+      };
+      const aGroup = groupOf(a);
+      const bGroup = groupOf(b);
+      if (aGroup !== bGroup) {
+        return aGroup - bGroup;
       }
       const aKey = sortMode === 'new' ? (a.newRate ?? 0) : (a.rate ?? 0);
       const bKey = sortMode === 'new' ? (b.newRate ?? 0) : (b.rate ?? 0);
@@ -111,7 +133,7 @@ const NewRateList: React.FC = () => {
       return a.tid - b.tid;
     });
     return result;
-  }, [items, searchText, sortMode, showUnrated, alphabetFilter, kanjiFilter]);
+  }, [items, searchText, sortMode, showUnrated, showCannotRate, cannotRateOnly, alphabetFilter, kanjiFilter]);
 
   const visible = filtered.slice(0, displayLimit);
 
@@ -150,6 +172,10 @@ const NewRateList: React.FC = () => {
                 control={<Switch checked={showUnrated} onChange={(e) => setShowUnrated(e.target.checked)} />}
                 label="未評価も表示"
               />
+              <FormControlLabel
+                control={<Switch checked={showCannotRate} onChange={(e) => setShowCannotRate(e.target.checked)} />}
+                label="評価不能も表示"
+              />
               <Typography variant="body2" color="text.secondary">
                 表示中 {filtered.length} 件 / 全 {items.length} 件
               </Typography>
@@ -180,6 +206,16 @@ const NewRateList: React.FC = () => {
                 />
               ))}
             </Stack>
+            <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, marginRight: 0.5 }}>その他</Typography>
+              <Chip
+                label={`評価不能 (${counts.cannotRate})`}
+                size="small"
+                color={cannotRateOnly ? 'primary' : 'default'}
+                variant={cannotRateOnly ? 'filled' : 'outlined'}
+                onClick={() => setCannotRateOnly(!cannotRateOnly)}
+              />
+            </Stack>
           </Stack>
         </Paper>
 
@@ -203,19 +239,22 @@ const NewRateList: React.FC = () => {
                 <TableBody>
                   {visible.map((item) => {
                     const rank = getNewRank(item.newRate);
-                    const rated = rank.alphabet !== '未評価';
+                    const cannotRate = isCannotRate(item.newRate);
+                    const rated = !cannotRate && rank.alphabet !== '未評価';
                     return (
                       <TableRow key={item.tid} hover>
                         <TableCell>{item.title}</TableCell>
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>{item.watchDate}</TableCell>
                         <TableCell align="right">{item.rate == null ? '-' : item.rate}</TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 700 }}>{rated ? item.newRate : '未評価'}</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 700 }}>{rated ? item.newRate : (cannotRate ? '評価不能' : '未評価')}</TableCell>
                         <TableCell>
                           {rated
                             ? <Chip label={rank.alphabet} size="small" sx={{ backgroundColor: rank.color }} />
-                            : <Chip label="未評価" size="small" variant="outlined" />}
+                            : (cannotRate
+                              ? <Chip label="評価不能" size="small" sx={{ backgroundColor: rank.color }} />
+                              : <Chip label="未評価" size="small" variant="outlined" />)}
                         </TableCell>
-                        <TableCell>{rated ? rank.kanji : '未評価'}</TableCell>
+                        <TableCell>{rated ? rank.kanji : (cannotRate ? '評価不能' : '未評価')}</TableCell>
                       </TableRow>
                     );
                   })}

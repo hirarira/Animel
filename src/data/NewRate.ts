@@ -42,8 +42,19 @@ export const newRankList: NewRank[] = [
 
 export const unratedRank: NewRank = { alphabet: '未評価', kanji: '未評価', min: 0, color: '#eeeeee' };
 
-/** 新評価（1点以上）からランクを求める。未評価（0 / null）は unratedRank を返す */
+/** 評価不能（newRate = -1）用のランク定義。帯色は無彩色系 */
+export const cannotRateRank: NewRank = { alphabet: '評価不能', kanji: '評価不能', min: -1, color: '#bdbdbd' };
+
+/** 評価不能（newRate = -1）かどうか */
+export function isCannotRate(newRate: number | null | undefined): boolean {
+  return newRate === -1;
+}
+
+/** 新評価からランクを求める。評価不能（-1）は cannotRateRank、未評価（0 / null）は unratedRank を返す */
 export function getNewRank(newRate: number | null | undefined): NewRank {
+  if (isCannotRate(newRate)) {
+    return cannotRateRank;
+  }
   if (newRate == null || newRate < 1) {
     return unratedRank;
   }
