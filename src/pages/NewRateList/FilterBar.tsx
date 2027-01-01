@@ -176,6 +176,13 @@ const FilterBar: React.FC<Props> = ((props: Props) => {
                     variant={selected ? 'filled' : 'outlined'}
                     color={selected ? 'primary' : 'default'}
                     onClick={() => props.onRankSelect(band)}
+                    icon={
+                      <span style={{
+                        width: 10, height: 10, borderRadius: '50%',
+                        backgroundColor: rank.color, border: '1px solid rgba(0,0,0,0.25)',
+                        display: 'inline-block',
+                      }} />
+                    }
                   />
                 );
               })}
