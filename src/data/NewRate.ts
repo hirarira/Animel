@@ -19,6 +19,8 @@ export interface NewRateItem {
   status: string;
   comment: string | null;
   publicURL: string | null;
+  /** サムネイル画像のURL（未設定のアニメでは null） */
+  thumbnail?: string | null;
 }
 
 /** 新基準のランク（AnimeReview.ts の Rank と同じ形） */

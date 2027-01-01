@@ -142,6 +142,7 @@ const NewRateList: React.FC = (()=>{
         newRate: setRate,
         comment: item.comment ?? '',
         publicURL: item.publicURL ?? undefined,
+        thumbnail: item.thumbnail ?? undefined,
         rank: setRank(setRate)
       }
     })
