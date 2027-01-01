@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Button, Grid, Skeleton, Stack, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { Alert, Button, Grid, Skeleton, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import ViewListIcon from '@mui/icons-material/ViewList';
 import ViewModuleIcon from '@mui/icons-material/ViewModule';
 import Header from "../../common/Header";
@@ -8,7 +8,7 @@ import { NewRateItem, NewRateReview, NewRank } from "../../data/NewRate";
 import AnimeGrid from "./AnimeGrid";
 import AnimeCards from "./AnimeCards";
 import AnimeDetailDrawer from "./AnimeDetailDrawer";
-import FilterBar, { FilterMode } from "./FilterBar";
+import FilterBar, { FilterMode, rankBand } from "./FilterBar";
 import { loadThumbnailMap, ThumbnailMap } from "./thumbnail";
 import { useLocation } from "react-router-dom";
 
@@ -104,6 +104,8 @@ const NewRateList: React.FC = (()=>{
   const [error, setError] = useState<string | null>(null);
   // サムネイル対応表（外部JSONから読み込み）
   const [thumbnails, setThumbnails] = useState<ThumbnailMap>(new Map());
+  // 取得した全件（ランク帯チップの件数表示用）
+  const [allItems, setAllItems] = useState<NewRateItem[]>([]);
   const getNewRateList = new GetNewRateList();
   // /getNewRateList で取得した全件（絞り込み前の生データ）
   const rawItemsRef = useRef<NewRateItem[]>([]);
@@ -228,6 +230,20 @@ const NewRateList: React.FC = (()=>{
     getRate(range[1], range[0]);
   };
 
+  // ランク帯ごとの件数（rank.id → 件数）。神作の件数は秀作の帯に含まれる
+  const bandCounts = useMemo(() => {
+    const counts: Record<number, number> = {};
+    newRankList.forEach((rank, idx) => {
+      if (rank.rank <= 0 || idx === 0) return;
+      const [low, high] = rankBand(idx);
+      counts[rank.id] = allItems.filter((item) => {
+        const rate = item.newRate ?? 0;
+        return rate >= low && rate <= high;
+      }).length;
+    });
+    return counts;
+  }, [allItems]);
+
   // タイトル検索で絞り込んだ表示用リスト
   // （search モードでは絞り込み済みなので、そのまま表示する）
   const displayList = useMemo(() => {
@@ -255,6 +271,7 @@ const NewRateList: React.FC = (()=>{
     switchLoading(true);
     try {
       rawItemsRef.current = await getNewRateList.getAll();
+      setAllItems(rawItemsRef.current);
       loadedRef.current = true;
       setError(null);
       if (hasPeriodParam) {
@@ -307,6 +324,11 @@ const NewRateList: React.FC = (()=>{
         <Grid size={2} style={styles.title}>
         </Grid>
         <Grid size={12}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', margin: '2px 10px 0' }}>
+            ランク対応表（新基準）：SS：秀作 90-100（100点は神作）／S：名作 80-89／A+：佳作 70-79／A：快作 65-69／A-：良作 60-64／B+：健闘作 55-59／B：準良作 50-54／B-：凡作 45-49／C：微妙作 30-44／D：駄作 20-29／E：問題作 0-19（このほかステータスとして評価不能・未評価があります）
+          </Typography>
+        </Grid>
+        <Grid size={12}>
           <FilterBar
             mode={mode}
             onModeChange={handleModeChange}
@@ -318,6 +340,7 @@ const NewRateList: React.FC = (()=>{
             onRateRangeChange={handleRateRangeChange}
             onRateRangeCommit={handleRateRangeCommit}
             onRankSelect={handleRankSelect}
+            bandCounts={bandCounts}
             searchText={searchText}
             onSearchTextChange={setSearchText}
             onSearchSubmit={getSearch}

@@ -53,7 +53,7 @@ const AnimeGrid: React.FC<Props> = ((props: Props) => {
               sx={{ flexGrow: 1, height: 4, borderRadius: 2 }}
             />
             {params.row.rate != null && (
-              <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+              <Typography sx={{ fontSize: '0.65rem', color: '#9e9e9e', whiteSpace: 'nowrap' }}>
                 旧{params.row.rate}
               </Typography>
             )}

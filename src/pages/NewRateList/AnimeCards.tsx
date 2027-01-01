@@ -36,7 +36,9 @@ const AnimeCards: React.FC<Props> = ((props: Props) => {
                     <Typography variant="body2" color="text.secondary">
                       {review.newRate > 0 ? `評価 ${review.newRate}` : (review.newRate === -1 ? '評価不能' : '未評価')}
                       {review.deviation !== undefined && review.newRate > 0 ? ` / 偏差値 ${review.deviation}` : ''}
-                      {review.rate != null ? ` / 旧 ${review.rate}` : ''}
+                      {review.rate != null && (
+                        <span style={{ fontSize: '0.68rem', color: '#9e9e9e' }}> / 旧 {review.rate}</span>
+                      )}
                     </Typography>
                   </Box>
                   <Typography variant="subtitle1" sx={{ lineHeight: 1.4 }}>

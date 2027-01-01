@@ -21,6 +21,8 @@ interface Props {
   onRateRangeChange: (range: [number, number]) => void;
   onRateRangeCommit: (range: [number, number]) => void;
   onRankSelect: (range: [number, number]) => void;
+  // ランク帯ごとの件数（rank.id → 件数。全件データから数えたもの）
+  bandCounts: Record<number, number>;
   // タイトル検索（取得済みデータへの絞り込み）
   searchText: string;
   // サーバー検索の実行（search モードで Enter / ボタン押下時）
@@ -40,10 +42,11 @@ const seasons: { value: string; label: string }[] = [
 
 const startYear = 2010;
 
-// ランクの帯 [low, high] を返す（最上位ランクは上限100）
+// ランクの帯 [low, high] を返す。
+// 神作（index 0）は独立した帯にせず、秀作（index 1）の帯 [90, 100] に含める
 export const rankBand = (index: number): [number, number] => {
   const low = newRankList[index].rank;
-  const high = index === 0 ? 100 : newRankList[index - 1].rank - 1;
+  const high = index <= 1 ? 100 : newRankList[index - 1].rank - 1;
   return [low, high];
 };
 
@@ -160,24 +163,19 @@ const FilterBar: React.FC<Props> = ((props: Props) => {
             </Stack>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
               {newRankList.map((rank, idx) => {
-                if (rank.rank <= 0) return null;
+                // 神作はチップを作らない（100点の作品は「SS：秀作」の帯に含める）
+                if (rank.rank <= 0 || idx === 0) return null;
                 const band = rankBand(idx);
                 const selected = low === band[0] && high === band[1];
+                const count = props.bandCounts[rank.id];
                 return (
                   <Chip
                     key={rank.id}
                     size="small"
-                    label={rank.name}
+                    label={`${rank.alphabet}：${rank.name}${count !== undefined ? `（${count}）` : ''}`}
                     variant={selected ? 'filled' : 'outlined'}
                     color={selected ? 'primary' : 'default'}
                     onClick={() => props.onRankSelect(band)}
-                    icon={
-                      <span style={{
-                        width: 10, height: 10, borderRadius: '50%',
-                        backgroundColor: rank.color, border: '1px solid rgba(0,0,0,0.25)',
-                        display: 'inline-block',
-                      }} />
-                    }
                   />
                 );
               })}
