@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import { CssBaseline, ThemeProvider } from '@mui/material';
 import WatchAnimeList from './pages/WatchAnimeList/Index';
+import NewRateList from './pages/NewRateList/Index';
 import StoryList from './pages/StoryList/Index';
 import ManageToday from './pages/Manage/Today';
 import ManageWeek from './pages/Manage/Week';
@@ -19,6 +20,7 @@ function App() {
           <Router basename={'/Animel'}>
             <Routes>
               <Route path='/' element={<WatchAnimeList />} />
+              <Route path='/new-rate' element={<NewRateList />} />
               <Route path='/story/:tid' element={<StoryList />} />
               <Route path='/manage/today' element={<ManageToday />} />
               <Route path='/manage/week' element={<ManageWeek />} />
