@@ -56,6 +56,12 @@ const SEASON_VALUE_TO_PARAM: Record<string, string> = {
   '冬': 'winter', '春': 'spring', '夏': 'summer', '秋': 'autumn',
 };
 
+/** watchDate（"2026年秋" など）から年を取り出す。取れなければ null */
+const yearOf = (watchDate: string | null | undefined): number | null => {
+  const m = (watchDate ?? '').match(/(\d{4})年/);
+  return m ? Number(m[1]) : null;
+};
+
 /** 季節パラメータを解釈する。未指定なら null、通年なら ''、解釈できない値も null */
 function seasonFromParam(raw: string | null): string | null {
   if (raw === null) return null;
@@ -73,7 +79,8 @@ function seasonFromParam(raw: string | null): string | null {
  */
 const NewRateList: React.FC = (()=>{
   const location = useLocation();
-  // デフォルト表示年は現在の年
+  // デフォルト表示年は、データ取得後に「データが存在する最新の年」へ差し替える
+  // （今年のデータがまだ無い間は空表示になるため。フォールバックは現在の年）
   const defaultYear = String(new Date().getFullYear());
   // 共有用URLパラメータ（例: ?year=2026&cool=autumn&type=card）
   // cool が本命で、month / season も別名として受け付ける
@@ -88,6 +95,9 @@ const NewRateList: React.FC = (()=>{
   // 評価モードの初期範囲は新基準の「名作以上」（現行ページの初期表示＝名作だけ、に対応）
   const [highRate, setHighRate] = useState<number>(100);
   const [lowRate, setLowRate] = useState<number>(80);
+  // 期間モード専用の評価フィルター（[low, high]）。初期値は全範囲＝絞り込みなしで、
+  // 期間モードの従来表示（その期間の全件）を変えない。評価モードの範囲とは独立に保つ
+  const [periodRateRange, setPeriodRateRange] = useState<[number, number]>([0, 100]);
   const [animeReviewList, setAnimeReviewList] = useState<NewRateReview[]>([]);
   const [loading, switchLoading] = useState(false);
   // 全件取得中か
@@ -230,6 +240,21 @@ const NewRateList: React.FC = (()=>{
     getRate(range[1], range[0]);
   };
 
+  // 期間モードの評価フィルターは表示リスト側（displayList）で重ねるため、
+  // ハンドラは state の更新だけでよい（再取得・再計算はしない）
+  const handlePeriodRateRangeChange = (range: [number, number]) => {
+    setPeriodRateRange(range);
+  };
+
+  const handlePeriodRateRangeCommit = (range: [number, number]) => {
+    setPeriodRateRange(range);
+  };
+
+  const handlePeriodRankSelect = (range: [number, number]) => {
+    // 期間モードのまま、その期間内でランク帯に絞る（評価モードへは移らない）
+    setPeriodRateRange(range);
+  };
+
   // ランク帯ごとの件数（rank.id → 件数）。神作の件数は秀作の帯に含まれる
   const bandCounts = useMemo(() => {
     const counts: Record<number, number> = {};
@@ -244,14 +269,42 @@ const NewRateList: React.FC = (()=>{
     return counts;
   }, [allItems]);
 
-  // タイトル検索で絞り込んだ表示用リスト
+  // 期間モード用：現在選択中の年・季節に絞ったランク帯ごとの件数
+  // （評価モードの bandCounts は全件ベースのまま変えない）
+  const periodBandCounts = useMemo(() => {
+    const key = `${watchYear}年${watchSeason}`;
+    const periodItems = allItems.filter((item) => (item.watchDate ?? '').includes(key));
+    const counts: Record<number, number> = {};
+    newRankList.forEach((rank, idx) => {
+      if (rank.rank <= 0 || idx === 0) return;
+      const [low, high] = rankBand(idx);
+      counts[rank.id] = periodItems.filter((item) => {
+        const rate = item.newRate ?? 0;
+        return rate >= low && rate <= high;
+      }).length;
+    });
+    return counts;
+  }, [allItems, watchYear, watchSeason]);
+
+  // 表示用リスト。期間モードでは評価フィルター、通常はタイトル検索を、
+  // モードごとの絞り込み済みリストに重ねる
   // （search モードでは絞り込み済みなので、そのまま表示する）
   const displayList = useMemo(() => {
     if (mode === 'search') return animeReviewList;
+    let list = animeReviewList;
+    if (mode === 'period') {
+      // 期間で絞った結果に対して、評価範囲でも絞る。
+      // スライダーの下限 0 は「下限なし」として扱い、評価不能（-1）と
+      // 未評価（0）も含める（従来の期間表示を変えないため）。
+      // 下限を 1 以上に上げると、未評価・評価不能は対象から外れる
+      const [low, high] = periodRateRange;
+      const effectiveLow = low === 0 ? -1 : low;
+      list = list.filter((review) => review.newRate >= effectiveLow && review.newRate <= high);
+    }
     const keyword = searchText.trim().toLowerCase();
-    if (!keyword) return animeReviewList;
-    return animeReviewList.filter((review) => review.title.toLowerCase().includes(keyword));
-  }, [animeReviewList, searchText, mode]);
+    if (!keyword) return list;
+    return list.filter((review) => review.title.toLowerCase().includes(keyword));
+  }, [animeReviewList, searchText, mode, periodRateRange]);
 
   const getTitile = () => {
     return (
@@ -274,9 +327,19 @@ const NewRateList: React.FC = (()=>{
       setAllItems(rawItemsRef.current);
       loadedRef.current = true;
       setError(null);
+      // 期間モードのデフォルト年は「データが存在する最新の年」にする。
+      // 今年のアニメがまだ登録されていない間は前年がデフォルトになり、
+      // 登録されれば自動で今年に切り替わる。URLで年が指定されていればそちらが優先
+      const dataYears = rawItemsRef.current
+        .map((item) => yearOf(item.watchDate))
+        .filter((y): y is number => y !== null);
+      const latestYear = dataYears.length > 0 ? String(Math.max(...dataYears)) : defaultYear;
+      if (!paramYear) {
+        setWatchYear(latestYear);
+      }
       if (hasPeriodParam) {
         // URLで年・季節が指定されていたら、その期間で開く
-        getWatchDate(paramYear ?? defaultYear, paramSeason ?? '');
+        getWatchDate(paramYear ?? latestYear, paramSeason ?? '');
       }
       else {
         /** 初回アクセス時に名作だけ読み込む */
@@ -336,11 +399,11 @@ const NewRateList: React.FC = (()=>{
             watchSeason={watchSeason}
             onYearChange={handleYearChange}
             onSeasonChange={handleSeasonChange}
-            rateRange={[lowRate, highRate]}
-            onRateRangeChange={handleRateRangeChange}
-            onRateRangeCommit={handleRateRangeCommit}
-            onRankSelect={handleRankSelect}
-            bandCounts={bandCounts}
+            rateRange={mode === 'period' ? periodRateRange : [lowRate, highRate]}
+            onRateRangeChange={mode === 'period' ? handlePeriodRateRangeChange : handleRateRangeChange}
+            onRateRangeCommit={mode === 'period' ? handlePeriodRateRangeCommit : handleRateRangeCommit}
+            onRankSelect={mode === 'period' ? handlePeriodRankSelect : handleRankSelect}
+            bandCounts={mode === 'period' ? periodBandCounts : bandCounts}
             searchText={searchText}
             onSearchTextChange={setSearchText}
             onSearchSubmit={getSearch}

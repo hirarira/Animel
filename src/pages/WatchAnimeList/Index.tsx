@@ -10,7 +10,7 @@ import AnimeCards from "./AnimeCards";
 import AnimeDetailDrawer from "./AnimeDetailDrawer";
 import FilterBar, { FilterMode } from "./FilterBar";
 import { loadThumbnailMap, ThumbnailMap } from "./thumbnail";
-import { useLocation } from "react-router-dom";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 
 const styles = {
   main: {
@@ -262,6 +262,10 @@ const WatchAnimeList: React.FC = (()=>{
       <>
         <div>ひらりん（<a href="https://twitter.com/hirarira617/">@hirarira617</a>）</div>
         <div>視聴したアニメリスト</div>
+        <div style={{ fontSize: '14px', marginTop: '6px' }}>
+          <div>4月の冬アニメの評価が始まる頃に、このページ（旧評価）はクローズして、新評価一本になります。</div>
+          <div><RouterLink to="/new-rate">新評価ページはこちら</RouterLink></div>
+        </div>
       </>
     )
   }
